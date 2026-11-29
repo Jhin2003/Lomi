@@ -1,0 +1,16 @@
+{
+  "name": "lomi",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.0.8",
+  "scripts": {
+    "dev:api": "pnpm --filter @lomi/api start:dev",
+    "dev:web": "pnpm --filter @lomi/web dev",
+    "build": "pnpm --filter @lomi/api build && pnpm --filter @lomi/web build",
+    "build:api": "pnpm --filter @lomi/api build",
+    "build:web": "pnpm --filter @lomi/web build",
+    "db:generate": "pnpm --filter @lomi/api prisma:generate",
+    "db:migrate": "pnpm --filter @lomi/api prisma:migrate",
+    "db:push": "pnpm --filter @lomi/api db:push"
+  }
+}
