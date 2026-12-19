@@ -13,12 +13,16 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
 import { Modal } from '@/components/ui/modal';
+import { SelectField } from '@/components/ui/select';
 import { useAuth } from '@/context/auth-context';
 import { ApiError, tasksApi } from '@/lib/api';
 import type { Goal, GoalPeriod, Task, TaskPriority } from '@/lib/types';
 import { cn, formatDate } from '@/lib/utils';
 
 type TaskFilter = 'ALL' | 'ACTIVE' | 'COMPLETED';
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-white/[0.08] bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 transition hover:border-white/[0.14] focus:border-white/[0.24] focus:outline-none';
 
 export default function TasksPage() {
   const { user } = useAuth();
@@ -29,7 +33,6 @@ export default function TasksPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Task Modal
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [taskForm, setTaskForm] = useState({
@@ -39,7 +42,6 @@ export default function TasksPage() {
     dueDate: '',
   });
 
-  // Goal Modal
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [goalForm, setGoalForm] = useState({
@@ -73,7 +75,6 @@ export default function TasksPage() {
     });
   }, [tasks, filter, priorityFilter]);
 
-  // Task CRUD
   const openCreateTask = () => {
     setEditingTask(null);
     setTaskForm({ title: '', description: '', priority: 'MEDIUM', dueDate: '' });
@@ -126,7 +127,6 @@ export default function TasksPage() {
     await loadData();
   };
 
-  // Goal CRUD
   const openCreateGoal = () => {
     setEditingGoal(null);
     setGoalForm({ title: '', period: 'DAILY', targetCount: '3', currentCount: '0', unit: 'sessions' });
@@ -187,89 +187,93 @@ export default function TasksPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-              Execution
+            <h1 className="text-xl font-medium tracking-tight text-zinc-100">
+              Daily Tasks &amp; Goals
+            </h1>
+            <p className="mt-1 text-sm text-zinc-500">
+              Manage daily priorities and track recurring targets.
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Daily Tasks & Goals</h1>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={openCreateGoal}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-3.5 py-2 text-xs font-semibold text-indigo-300 transition hover:bg-indigo-500/20"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#111113] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/[0.14] hover:bg-white/[0.04]"
             >
-              <Target className="h-4 w-4" />
+              <Target size={15} strokeWidth={1.5} className="text-zinc-400" />
               <span>Add Goal</span>
             </button>
             <button
               type="button"
               onClick={openCreateTask}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-white"
             >
-              <Plus className="h-4 w-4" />
+              <Plus size={15} strokeWidth={1.75} />
               <span>Add Task</span>
             </button>
           </div>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
             {error}
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Tasks Column */}
-          <section className="lg:col-span-2 rounded-2xl border border-slate-800 bg-surface-900 p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <section className="rounded-xl border border-white/[0.06] bg-[#111113] lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3.5">
               <div>
-                <h2 className="text-lg font-semibold text-white">Task Checklist</h2>
-                <p className="text-xs text-slate-400">
-                  {completedCount} of {tasks.length} tasks completed
+                <h2 className="text-sm font-medium text-zinc-100">Task Checklist</h2>
+                <p className="text-xs text-zinc-500 tabular-nums">
+                  {completedCount} of {tasks.length} completed
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-xl border border-slate-800 bg-surface-950 p-1">
+                <div className="inline-flex rounded-lg border border-white/[0.06] bg-zinc-950 p-0.5">
                   {(['ALL', 'ACTIVE', 'COMPLETED'] as TaskFilter[]).map((f) => (
                     <button
                       key={f}
                       type="button"
                       onClick={() => setFilter(f)}
                       className={cn(
-                        'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition',
-                        filter === f ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white',
+                        'rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition',
+                        filter === f
+                          ? 'bg-white/[0.08] text-zinc-100'
+                          : 'text-zinc-500 hover:text-zinc-200',
                       )}
                     >
-                      {f}
+                      {f.toLowerCase()}
                     </button>
                   ))}
                 </div>
-                <select
+                <SelectField
                   value={priorityFilter}
                   onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | 'ALL')}
-                  className="rounded-xl border border-slate-800 bg-surface-950 px-2.5 py-1.5 text-xs text-slate-300 focus:border-indigo-500 focus:outline-none"
+                  className="py-1.5 text-xs"
+                  wrapperClassName="w-36"
                 >
-                  <option value="ALL">All Priorities</option>
+                  <option value="ALL">All priorities</option>
                   <option value="HIGH">High</option>
                   <option value="MEDIUM">Medium</option>
                   <option value="LOW">Low</option>
-                </select>
+                </SelectField>
               </div>
             </div>
 
             {filteredTasks.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-500">
-                No tasks match this view.
+              <p className="py-12 text-center text-sm text-zinc-500">
+                No tasks match this filter.
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-white/[0.06]">
                 {filteredTasks.map((task) => (
                   <div
                     key={task.id}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-800/80 bg-surface-950/60 p-3.5 transition hover:border-slate-700"
+                    className="flex items-start justify-between gap-3 px-5 py-3.5 transition hover:bg-white/[0.03]"
                   >
                     <button
                       type="button"
@@ -278,9 +282,13 @@ export default function TasksPage() {
                       aria-label="Toggle task completion"
                     >
                       {task.completed ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+                        <CheckCircle2 size={16} strokeWidth={1.5} className="text-zinc-400" />
                       ) : (
-                        <Circle className="h-5 w-5 text-slate-500 hover:text-indigo-400" />
+                        <Circle
+                          size={16}
+                          strokeWidth={1.5}
+                          className="text-zinc-600 transition hover:text-zinc-300"
+                        />
                       )}
                     </button>
                     <div className="min-w-0 flex-1">
@@ -288,28 +296,29 @@ export default function TasksPage() {
                         <p
                           className={cn(
                             'text-sm font-medium',
-                            task.completed ? 'text-slate-500 line-through' : 'text-white',
+                            task.completed ? 'text-zinc-500 line-through' : 'text-zinc-100',
                           )}
                         >
                           {task.title}
                         </p>
-                        <span
-                          className={cn(
-                            'rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase',
-                            task.priority === 'HIGH' && 'bg-red-500/15 text-red-300',
-                            task.priority === 'MEDIUM' && 'bg-amber-500/15 text-amber-300',
-                            task.priority === 'LOW' && 'bg-slate-700/70 text-slate-300',
-                          )}
-                        >
+                        <span className="inline-flex items-center gap-1.5 rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+                          <span
+                            className={cn(
+                              'h-1.5 w-1.5 rounded-full',
+                              task.priority === 'HIGH' && 'bg-red-400',
+                              task.priority === 'MEDIUM' && 'bg-amber-400',
+                              task.priority === 'LOW' && 'bg-zinc-500',
+                            )}
+                          />
                           {task.priority}
                         </span>
                       </div>
                       {task.description && (
-                        <p className="mt-1 text-xs text-slate-400">{task.description}</p>
+                        <p className="mt-0.5 text-xs text-zinc-500">{task.description}</p>
                       )}
                       {task.dueDate && (
-                        <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-slate-500">
-                          <Calendar className="h-3 w-3" />
+                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-zinc-500 tabular-nums">
+                          <Calendar size={12} strokeWidth={1.5} />
                           Due {formatDate(task.dueDate)}
                         </p>
                       )}
@@ -318,16 +327,18 @@ export default function TasksPage() {
                       <button
                         type="button"
                         onClick={() => openEditTask(task)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                        className="rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-100"
+                        aria-label="Edit task"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Pencil size={14} strokeWidth={1.5} />
                       </button>
                       <button
                         type="button"
                         onClick={() => deleteTask(task.id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                        className="rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-red-400"
+                        aria-label="Delete task"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 size={14} strokeWidth={1.5} />
                       </button>
                     </div>
                   </div>
@@ -336,90 +347,79 @@ export default function TasksPage() {
             )}
           </section>
 
-          {/* Daily & Weekly Goals Column */}
-          <section className="rounded-2xl border border-slate-800 bg-surface-900 p-6">
-            <div className="mb-4 border-b border-slate-800 pb-4">
-              <h2 className="text-lg font-semibold text-white">Daily & Weekly Goals</h2>
-              <p className="text-xs text-slate-400">Track momentum toward key targets</p>
+          {/* Goals Column */}
+          <section className="rounded-xl border border-white/[0.06] bg-[#111113]">
+            <div className="border-b border-white/[0.06] px-5 py-3.5">
+              <h2 className="text-sm font-medium text-zinc-100">Daily &amp; Weekly Goals</h2>
+              <p className="text-xs text-zinc-500">Progress tracking</p>
             </div>
 
             {goals.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-500">
-                No goals yet. Add a daily or weekly target!
-              </p>
+              <p className="py-12 text-center text-sm text-zinc-500">No goals yet.</p>
             ) : (
-              <div className="space-y-3.5">
+              <div className="divide-y divide-white/[0.06]">
                 {goals.map((goal) => {
-                  const pct = Math.min(100, Math.round((goal.currentCount / Math.max(1, goal.targetCount)) * 100));
+                  const pct = Math.min(
+                    100,
+                    Math.round((goal.currentCount / Math.max(1, goal.targetCount)) * 100),
+                  );
                   return (
-                    <div
-                      key={goal.id}
-                      className="rounded-xl border border-slate-800/80 bg-surface-950/60 p-4"
-                    >
+                    <div key={goal.id} className="px-5 py-4 transition hover:bg-white/[0.02]">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span
-                            className={cn(
-                              'rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase',
-                              goal.period === 'DAILY'
-                                ? 'bg-indigo-500/15 text-indigo-300'
-                                : 'bg-emerald-500/15 text-emerald-300',
-                            )}
-                          >
+                          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium uppercase text-zinc-400">
                             {goal.period}
                           </span>
-                          <p className="mt-1.5 text-sm font-semibold text-white">{goal.title}</p>
+                          <p className="mt-1.5 text-sm font-medium text-zinc-100">{goal.title}</p>
                         </div>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => openEditGoal(goal)}
-                            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                            className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-100"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
+                            <Pencil size={14} strokeWidth={1.5} />
                           </button>
                           <button
                             type="button"
                             onClick={() => deleteGoal(goal.id)}
-                            className="rounded-lg p-1 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                            className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-red-400"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 size={14} strokeWidth={1.5} />
                           </button>
                         </div>
                       </div>
 
                       <div className="mt-3">
-                        <div className="mb-1.5 flex items-center justify-between text-xs">
-                          <span className="text-slate-400">
+                        <div className="mb-1.5 flex items-center justify-between text-xs tabular-nums">
+                          <span className="text-zinc-500">
                             {goal.currentCount} / {goal.targetCount} {goal.unit || ''}
                           </span>
-                          <span className="font-semibold text-white">{pct}%</span>
+                          <span className="font-medium text-zinc-200">{pct}%</span>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
                           <div
-                            className={cn(
-                              'h-full rounded-full transition-all',
-                              pct >= 100 ? 'bg-emerald-500' : 'bg-indigo-500',
-                            )}
+                            className="h-full rounded-full bg-zinc-100 transition-all"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
                       </div>
 
-                      <div className="mt-3 flex items-center justify-end gap-2">
+                      <div className="mt-3 flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => stepGoal(goal, -1)}
-                          className="rounded-lg border border-slate-700 p-1 text-slate-300 hover:bg-slate-800"
+                          className="rounded-md border border-white/[0.08] p-1 text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100"
+                          aria-label="Decrement goal"
                         >
-                          <Minus className="h-3.5 w-3.5" />
+                          <Minus size={13} strokeWidth={1.5} />
                         </button>
                         <button
                           type="button"
                           onClick={() => stepGoal(goal, 1)}
-                          className="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/25"
+                          className="rounded-md bg-white/[0.08] px-2.5 py-1 text-xs font-medium text-zinc-100 transition hover:bg-white/[0.14]"
                         >
-                          +1 Progress
+                          +1
                         </button>
                       </div>
                     </div>
@@ -439,64 +439,63 @@ export default function TasksPage() {
       >
         <form onSubmit={saveTask} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">Title</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Title</label>
             <input
               type="text"
               required
               value={taskForm.title}
               onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
               placeholder="e.g. Review monthly budget"
-              className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className={INPUT_CLASS}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Priority</label>
-              <select
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Priority</label>
+              <SelectField
                 value={taskForm.priority}
                 onChange={(e) =>
                   setTaskForm({ ...taskForm, priority: e.target.value as TaskPriority })
                 }
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
-              </select>
+              </SelectField>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Due Date</label>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Due Date</label>
               <input
                 type="date"
                 value={taskForm.dueDate}
                 onChange={(e) => setTaskForm({ ...taskForm, dueDate: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className={cn(INPUT_CLASS, 'tabular-nums')}
               />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Description (optional)
             </label>
             <textarea
               rows={3}
               value={taskForm.description}
               onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })}
-              className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className={INPUT_CLASS}
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setTaskModalOpen(false)}
-              className="rounded-xl px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+              className="rounded-lg bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-white disabled:opacity-60"
             >
               {saving ? 'Saving...' : editingTask ? 'Save Task' : 'Create Task'}
             </button>
@@ -512,60 +511,59 @@ export default function TasksPage() {
       >
         <form onSubmit={saveGoal} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">Goal Title</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Goal Title</label>
             <input
               type="text"
               required
               value={goalForm.title}
               onChange={(e) => setGoalForm({ ...goalForm, title: e.target.value })}
               placeholder="e.g. Deep work sessions"
-              className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className={INPUT_CLASS}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Period</label>
-              <select
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Period</label>
+              <SelectField
                 value={goalForm.period}
                 onChange={(e) => setGoalForm({ ...goalForm, period: e.target.value as GoalPeriod })}
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
               >
                 <option value="DAILY">Daily</option>
                 <option value="WEEKLY">Weekly</option>
-              </select>
+              </SelectField>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Unit</label>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Unit</label>
               <input
                 type="text"
                 value={goalForm.unit}
                 onChange={(e) => setGoalForm({ ...goalForm, unit: e.target.value })}
                 placeholder="sessions, pages, km..."
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Current Count</label>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Current Count</label>
               <input
                 type="number"
                 min="0"
                 required
                 value={goalForm.currentCount}
                 onChange={(e) => setGoalForm({ ...goalForm, currentCount: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className={cn(INPUT_CLASS, 'tabular-nums')}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Target Count</label>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Target Count</label>
               <input
                 type="number"
                 min="1"
                 required
                 value={goalForm.targetCount}
                 onChange={(e) => setGoalForm({ ...goalForm, targetCount: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className={cn(INPUT_CLASS, 'tabular-nums')}
               />
             </div>
           </div>
@@ -573,14 +571,14 @@ export default function TasksPage() {
             <button
               type="button"
               onClick={() => setGoalModalOpen(false)}
-              className="rounded-xl px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+              className="rounded-lg bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-white disabled:opacity-60"
             >
               {saving ? 'Saving...' : editingGoal ? 'Save Goal' : 'Create Goal'}
             </button>

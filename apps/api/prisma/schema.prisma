@@ -89,6 +89,7 @@ model PhysicalAsset {
   purchaseValue Float         @default(0)
   currentValue  Float         @default(0)
   notes         String?
+  imageUrl      String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -167,12 +168,14 @@ model Note {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
   body      String   @default("")
+  folder    String   @default("General")
   tags      String[] @default([])
   pinned    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([userId, pinned])
+  @@index([userId, folder])
 }
 
 model Habit {

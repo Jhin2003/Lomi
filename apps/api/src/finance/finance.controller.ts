@@ -1,5 +1,21 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { randomUUID } from 'crypto';
+import { mkdir, writeFile } from 'fs/promises';
+import { join } from 'path';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthUser, CurrentUser } from '../auth/current-user.decorator';
 import { FinanceService } from './finance.service';
@@ -11,6 +27,21 @@ import {
   UpdateInvestmentDto,
   UpdatePhysicalAssetDto,
 } from './dto/finance.dto';
+
+interface UploadedAssetFile {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+}
+
+const ALLOWED_MIME_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
 
 @ApiTags('Finance')
 @ApiBearerAuth()
@@ -55,6 +86,40 @@ export class FinanceController {
   @ApiOperation({ summary: 'List physical assets' })
   listAssets(@CurrentUser() user: AuthUser) {
     return this.financeService.listAssets(user.id);
+  }
+
+  @Post('assets/upload')
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Upload an image for a physical asset (JPEG, PNG, WebP, max 5MB)' })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_UPLOAD_BYTES },
+      fileFilter: (_req, file, cb) => {
+        if (ALLOWED_MIME_EXT[file.mimetype]) {
+          cb(null, true);
+        } else {
+          cb(new BadRequestException('Only JPEG, PNG, and WebP images are allowed'), false);
+        }
+      },
+    }),
+  )
+  async uploadAssetImage(@UploadedFile() file: UploadedAssetFile | undefined) {
+    if (!file || !file.buffer) {
+      throw new BadRequestException('No image file uploaded');
+    }
+    const ext = ALLOWED_MIME_EXT[file.mimetype];
+    if (!ext) {
+      throw new BadRequestException('Only JPEG, PNG, and WebP images are allowed');
+    }
+
+    const uploadsRoot = process.env.UPLOADS_DIR || join(process.cwd(), 'uploads');
+    const assetsDir = join(uploadsRoot, 'assets');
+    await mkdir(assetsDir, { recursive: true });
+
+    const filename = `${Date.now()}-${randomUUID()}.${ext}`;
+    await writeFile(join(assetsDir, filename), file.buffer);
+
+    return { imageUrl: `/uploads/assets/${filename}` };
   }
 
   @Post('assets')

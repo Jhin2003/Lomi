@@ -1,10 +1,17 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { mkdirSync } from 'fs';
+import { join } from 'path';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  const uploadsRoot = process.env.UPLOADS_DIR || join(process.cwd(), 'uploads');
+  mkdirSync(join(uploadsRoot, 'assets'), { recursive: true });
+  app.useStaticAssets(uploadsRoot, { prefix: '/uploads/' });
 
   const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000')
     .split(',')
@@ -36,7 +43,7 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Lomi Personal OS API')
-    .setDescription('Full-stack Personal OS API — Auth, Finance, Calendar, Tasks & Goals, Notes, Lifestyle')
+    .setDescription('Full-stack Personal OS API — Auth, Finance, Calendar, Tasks & Goals, Notes, Lifestyle, Tools')
     .setVersion('1.0.0')
     .addBearerAuth()
     .addCookieAuth('lomi_token')

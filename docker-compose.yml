@@ -27,6 +27,15 @@ services:
       postgres:
         condition: service_healthy
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: lomi-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
   api:
     build:
       context: .
@@ -40,11 +49,18 @@ services:
       JWT_SECRET: ${JWT_SECRET:-lomi-super-secure-jwt-secret-change-in-production}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-7d}
       CORS_ORIGINS: http://localhost:3000
+      UPLOADS_DIR: /app/uploads
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-ministral-3:3b}
     ports:
       - "4000:4000"
+    volumes:
+      - ./uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
+      ollama:
+        condition: service_started
 
   web:
     build:
@@ -63,4 +79,6 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  ollama_data:
     driver: local

@@ -75,6 +75,7 @@ export class FinanceService {
         purchaseValue: dto.purchaseValue,
         currentValue: dto.currentValue,
         notes: dto.notes?.trim() || null,
+        imageUrl: dto.imageUrl?.trim() || null,
       },
     });
   }
@@ -90,6 +91,7 @@ export class FinanceService {
         purchaseValue: dto.purchaseValue,
         currentValue: dto.currentValue,
         notes: dto.notes !== undefined ? dto.notes?.trim() || null : undefined,
+        imageUrl: dto.imageUrl !== undefined ? (dto.imageUrl ? dto.imageUrl.trim() : null) : undefined,
       },
     });
   }

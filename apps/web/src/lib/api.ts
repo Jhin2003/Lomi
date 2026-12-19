@@ -1,5 +1,8 @@
 import type {
   AccountCard,
+  AiChatMessage,
+  AiTalkRagContext,
+  AiTalkStatus,
   CalendarEvent,
   DailyCheckIn,
   DashboardOverview,
@@ -8,6 +11,7 @@ import type {
   Habit,
   Investment,
   Note,
+  NoteGraphPayload,
   PhysicalAsset,
   Task,
   User,
@@ -86,6 +90,27 @@ export const financeApi = {
     request<AccountCard>(`/finance/accounts/${id}`, { method: 'DELETE' }),
 
   listAssets: () => request<PhysicalAsset[]>('/finance/assets'),
+  uploadAssetImage: async (file: File): Promise<{ imageUrl: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_URL}/finance/assets/upload`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
+    if (!res.ok) {
+      let message = `Upload failed (${res.status})`;
+      try {
+        const data = await res.json();
+        if (typeof data?.message === 'string') message = data.message;
+        else if (Array.isArray(data?.message)) message = data.message.join(', ');
+      } catch {
+        // fallback
+      }
+      throw new ApiError(message, res.status);
+    }
+    return res.json() as Promise<{ imageUrl: string }>;
+  },
   createAsset: (body: Partial<PhysicalAsset>) =>
     request<PhysicalAsset>('/finance/assets', { method: 'POST', body: JSON.stringify(body) }),
   updateAsset: (id: string, body: Partial<PhysicalAsset>) =>
@@ -135,13 +160,21 @@ export const tasksApi = {
 };
 
 export const notesApi = {
-  list: (q?: string, tag?: string) => {
+  list: (
+    q?: string,
+    tag?: string,
+    folder?: string,
+    sort?: 'updatedAt' | 'createdAt' | 'title',
+  ) => {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (tag) params.set('tag', tag);
+    if (folder) params.set('folder', folder);
+    if (sort) params.set('sort', sort);
     const qs = params.toString();
     return request<Note[]>(`/notes${qs ? `?${qs}` : ''}`);
   },
+  graph: () => request<NoteGraphPayload>('/notes/graph'),
   create: (body: Partial<Note>) =>
     request<Note>('/notes', { method: 'POST', body: JSON.stringify(body) }),
   update: (id: string, body: Partial<Note>) =>
@@ -166,4 +199,23 @@ export const lifestyleApi = {
   upsertCheckIn: (body: { date?: string; mood: number; energy: number; sleepHours: number; reflection?: string }) =>
     request<DailyCheckIn>('/lifestyle/check-ins', { method: 'POST', body: JSON.stringify(body) }),
   deleteCheckIn: (id: string) => request<void>(`/lifestyle/check-ins/${id}`, { method: 'DELETE' }),
+};
+
+export const toolsApi = {
+  aiStatus: () => request<AiTalkStatus>('/tools/ai-talk/status'),
+  aiTalk: (
+    messages: Pick<AiChatMessage, 'role' | 'content'>[],
+    options?: { useNotes?: boolean; includeGraphContext?: boolean },
+  ) =>
+    request<{ model: string; message: AiChatMessage; ragContext?: AiTalkRagContext }>(
+      '/tools/ai-talk',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          messages: messages.map(({ role, content }) => ({ role, content })),
+          useNotes: options?.useNotes ?? false,
+          includeGraphContext: options?.includeGraphContext ?? false,
+        }),
+      },
+    ),
 };

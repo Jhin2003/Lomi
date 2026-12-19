@@ -8,6 +8,7 @@ import { TasksModule } from './tasks/tasks.module';
 import { NotesModule } from './notes/notes.module';
 import { LifestyleModule } from './lifestyle/lifestyle.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { ToolsModule } from './tools/tools.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -21,6 +22,7 @@ import { HealthController } from './health.controller';
     NotesModule,
     LifestyleModule,
     DashboardModule,
+    ToolsModule,
   ],
   controllers: [HealthController],
 })

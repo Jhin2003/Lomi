@@ -64,6 +64,12 @@ export class CreatePhysicalAssetDto {
   @IsString()
   @MaxLength(1000)
   notes?: string;
+
+  @ApiPropertyOptional({ example: '/uploads/assets/watch.jpg' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  imageUrl?: string | null;
 }
 
 export class UpdatePhysicalAssetDto extends PartialType(CreatePhysicalAssetDto) {}

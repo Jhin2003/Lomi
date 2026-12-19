@@ -1,17 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Check,
-  Flame,
-  Moon,
-  Pencil,
-  Plus,
-  Smile,
-  Sparkles,
-  Trash2,
-  Zap,
-} from 'lucide-react';
+import { Check, Flame, Moon, Pencil, Plus, Smile, Trash2, Zap } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
 import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/context/auth-context';
@@ -19,7 +9,10 @@ import { ApiError, lifestyleApi } from '@/lib/api';
 import type { DailyCheckIn, Habit } from '@/lib/types';
 import { cn, todayISO } from '@/lib/utils';
 
-const HABIT_COLORS = ['#10b981', '#6366f1', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6'];
+const HABIT_DOT_COLORS = ['#e4e4e7', '#10b981', '#f59e0b', '#38bdf8', '#f43f5e', '#a78bfa'];
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-white/[0.08] bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 transition hover:border-white/[0.14] focus:border-white/[0.24] focus:outline-none';
 
 function last7Days(): string[] {
   const days: string[] = [];
@@ -41,17 +34,15 @@ export default function LifestylePage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Habit modal
   const [habitModalOpen, setHabitModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [habitForm, setHabitForm] = useState({
     name: '',
     description: '',
-    color: '#10b981',
+    color: '#e4e4e7',
     targetPerWeek: '7',
   });
 
-  // Daily Check-in form
   const [checkInDate, setCheckInDate] = useState(todayISO());
   const [mood, setMood] = useState(4);
   const [energy, setEnergy] = useState(4);
@@ -86,7 +77,7 @@ export default function LifestylePage() {
 
   const openCreateHabit = () => {
     setEditingHabit(null);
-    setHabitForm({ name: '', description: '', color: '#10b981', targetPerWeek: '7' });
+    setHabitForm({ name: '', description: '', color: '#e4e4e7', targetPerWeek: '7' });
     setHabitModalOpen(true);
   };
 
@@ -170,50 +161,50 @@ export default function LifestylePage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-              Wellbeing & Consistency
+            <h1 className="text-xl font-medium tracking-tight text-zinc-100">Lifestyle</h1>
+            <p className="mt-1 text-sm text-zinc-500">
+              Daily recurring habits, streak tracking, and reflection logs.
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Lifestyle</h1>
           </div>
           <button
             type="button"
             onClick={openCreateHabit}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-white"
           >
-            <Plus className="h-4 w-4" />
+            <Plus size={15} strokeWidth={1.75} />
             <span>Add Habit</span>
           </button>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
             {error}
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Daily Habit Tracker */}
-          <section className="lg:col-span-7 rounded-2xl border border-slate-800 bg-surface-900 p-6">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-4">
+          {/* Flat Daily Habit Tracker */}
+          <section className="rounded-xl border border-white/[0.06] bg-[#111113] lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
               <div>
-                <h2 className="text-lg font-semibold text-white">Daily Habit Tracker</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="text-sm font-medium text-zinc-100">Daily Habit Tracker</h2>
+                <p className="text-xs text-zinc-500 tabular-nums">
                   {habits.filter((h) => h.completedToday).length} of {habits.length} completed today
                 </p>
               </div>
-              <span className="text-xs text-slate-500">Last 7 days</span>
+              <span className="text-xs text-zinc-500">Last 7 days</span>
             </div>
 
             {habits.length === 0 ? (
-              <p className="py-12 text-center text-sm text-slate-500">
+              <p className="py-12 text-center text-sm text-zinc-500">
                 No habits yet. Create habits like Workout, Reading, or Hydration.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-white/[0.06]">
                 {habits.map((habit) => (
                   <div
                     key={habit.id}
-                    className="rounded-xl border border-slate-800/80 bg-surface-950/60 p-4"
+                    className="px-5 py-4 transition hover:bg-white/[0.03]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -221,50 +212,57 @@ export default function LifestylePage() {
                           type="button"
                           onClick={() => toggleHabit(habit.id)}
                           className={cn(
-                            'flex h-7 w-7 items-center justify-center rounded-lg border transition',
+                            'flex h-5 w-5 items-center justify-center rounded-md border transition',
                             habit.completedToday
-                              ? 'border-transparent text-white'
-                              : 'border-slate-700 bg-surface-900 text-transparent hover:border-slate-500',
+                              ? 'border-zinc-100 bg-zinc-100 text-zinc-950'
+                              : 'border-white/20 bg-transparent text-transparent hover:border-white/40',
                           )}
-                          style={habit.completedToday ? { backgroundColor: habit.color } : undefined}
                           aria-label="Toggle today's check-in"
                         >
-                          <Check className="h-4 w-4" />
+                          <Check size={12} strokeWidth={2.5} />
                         </button>
                         <div>
-                          <p className="text-sm font-semibold text-white">{habit.name}</p>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: habit.color || '#e4e4e7' }}
+                            />
+                            <p className="text-sm font-medium text-zinc-100">{habit.name}</p>
+                          </div>
                           {habit.description && (
-                            <p className="text-xs text-slate-400">{habit.description}</p>
+                            <p className="mt-0.5 text-xs text-zinc-500">{habit.description}</p>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1 rounded-lg bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                          <Flame className="h-3.5 w-3.5" />
-                          <span>{habit.streak}d streak</span>
-                        </div>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-zinc-300 tabular-nums">
+                          <Flame size={12} strokeWidth={1.5} className="text-zinc-400" />
+                          {habit.streak}d
+                        </span>
                         <button
                           type="button"
                           onClick={() => openEditHabit(habit)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                          className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-100"
+                          aria-label="Edit habit"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Pencil size={14} strokeWidth={1.5} />
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteHabit(habit.id)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                          className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-red-400"
+                          aria-label="Delete habit"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 size={14} strokeWidth={1.5} />
                         </button>
                       </div>
                     </div>
 
-                    {/* 7-day strip */}
-                    <div className="mt-3.5 flex items-center justify-between border-t border-slate-800/70 pt-3">
-                      <span className="text-[11px] text-slate-500">
-                        Best: {habit.longestStreak}d · Target {habit.targetPerWeek}x/wk
+                    {/* Compact 20px flat squares */}
+                    <div className="mt-3 flex items-center justify-between">
+                      <span className="text-[11px] text-zinc-500 tabular-nums">
+                        Best {habit.longestStreak}d · {habit.targetPerWeek}x/wk
                       </span>
                       <div className="flex items-center gap-1.5">
                         {days.map((d) => {
@@ -276,12 +274,11 @@ export default function LifestylePage() {
                               title={d}
                               onClick={() => toggleHabit(habit.id, d)}
                               className={cn(
-                                'h-5 w-5 rounded-md border text-[9px] font-semibold transition',
+                                'flex h-5 w-5 items-center justify-center rounded-[5px] text-[10px] font-medium tabular-nums transition',
                                 done
-                                  ? 'border-transparent text-white'
-                                  : 'border-slate-700 bg-surface-900 text-slate-500 hover:border-slate-500',
+                                  ? 'bg-zinc-100 text-zinc-950'
+                                  : 'bg-white/[0.05] text-zinc-500 hover:bg-white/[0.1]',
                               )}
-                              style={done ? { backgroundColor: habit.color } : undefined}
                             >
                               {d.slice(8)}
                             </button>
@@ -296,45 +293,42 @@ export default function LifestylePage() {
           </section>
 
           {/* Daily Check-In */}
-          <section className="lg:col-span-5 space-y-6">
-            <div className="rounded-2xl border border-slate-800 bg-surface-900 p-6">
-              <div className="mb-4 flex items-center gap-2 border-b border-slate-800 pb-3">
-                <Sparkles className="h-4 w-4 text-indigo-400" />
-                <div>
-                  <h2 className="text-lg font-semibold text-white">Daily Check-In</h2>
-                  <p className="text-xs text-slate-400">Log mood, energy, sleep, and reflection</p>
-                </div>
+          <section className="space-y-6 lg:col-span-5">
+            <div className="rounded-xl border border-white/[0.06] bg-[#111113] p-5">
+              <div className="mb-4 border-b border-white/[0.06] pb-3">
+                <h2 className="text-sm font-medium text-zinc-100">Daily Check-In</h2>
+                <p className="text-xs text-zinc-500">Mood, energy, sleep, and reflection</p>
               </div>
 
               <form onSubmit={saveCheckIn} className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">Date</label>
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-400">Date</label>
                   <input
                     type="date"
                     value={checkInDate}
                     onChange={(e) => setCheckInDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                    className={cn(INPUT_CLASS, 'tabular-nums')}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-300">
+                  <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-400">
                     <span className="inline-flex items-center gap-1.5">
-                      <Smile className="h-3.5 w-3.5 text-amber-400" /> Mood
+                      <Smile size={14} strokeWidth={1.5} className="text-zinc-500" /> Mood
                     </span>
-                    <span className="font-semibold text-white">{mood} / 5</span>
+                    <span className="text-zinc-200 tabular-nums">{mood} / 5</span>
                   </label>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-5 gap-1.5">
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button
                         key={n}
                         type="button"
                         onClick={() => setMood(n)}
                         className={cn(
-                          'rounded-xl border py-2 text-sm font-semibold transition',
+                          'rounded-md py-1.5 text-xs font-medium tabular-nums transition',
                           mood === n
-                            ? 'border-amber-500/60 bg-amber-500/20 text-amber-300'
-                            : 'border-slate-800 bg-surface-950 text-slate-400 hover:border-slate-700',
+                            ? 'bg-white/[0.08] text-zinc-100'
+                            : 'bg-zinc-950 text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-200',
                         )}
                       >
                         {n}
@@ -344,23 +338,23 @@ export default function LifestylePage() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-300">
+                  <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-400">
                     <span className="inline-flex items-center gap-1.5">
-                      <Zap className="h-3.5 w-3.5 text-emerald-400" /> Energy Level
+                      <Zap size={14} strokeWidth={1.5} className="text-zinc-500" /> Energy
                     </span>
-                    <span className="font-semibold text-white">{energy} / 5</span>
+                    <span className="text-zinc-200 tabular-nums">{energy} / 5</span>
                   </label>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-5 gap-1.5">
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button
                         key={n}
                         type="button"
                         onClick={() => setEnergy(n)}
                         className={cn(
-                          'rounded-xl border py-2 text-sm font-semibold transition',
+                          'rounded-md py-1.5 text-xs font-medium tabular-nums transition',
                           energy === n
-                            ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300'
-                            : 'border-slate-800 bg-surface-950 text-slate-400 hover:border-slate-700',
+                            ? 'bg-white/[0.08] text-zinc-100'
+                            : 'bg-zinc-950 text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-200',
                         )}
                       >
                         {n}
@@ -370,8 +364,8 @@ export default function LifestylePage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                    <Moon className="h-3.5 w-3.5 text-indigo-400" /> Sleep Hours
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+                    <Moon size={14} strokeWidth={1.5} className="text-zinc-500" /> Sleep Hours
                   </label>
                   <input
                     type="number"
@@ -381,33 +375,36 @@ export default function LifestylePage() {
                     required
                     value={sleepHours}
                     onChange={(e) => setSleepHours(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                    className={cn(INPUT_CLASS, 'tabular-nums')}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">
-                    Daily Reflection
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                    Reflection
                   </label>
                   <textarea
                     rows={3}
                     value={reflection}
                     onChange={(e) => setReflection(e.target.value)}
-                    placeholder="What went well today? What's one focus for tomorrow?"
-                    className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                    placeholder="What went well today?"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between pt-1">
                   {checkInSaved ? (
-                    <span className="text-xs font-medium text-emerald-400">Check-in saved!</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      Saved
+                    </span>
                   ) : (
                     <span />
                   )}
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
+                    className="rounded-lg bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-white disabled:opacity-60"
                   >
                     {saving ? 'Saving...' : 'Save Check-In'}
                   </button>
@@ -416,20 +413,19 @@ export default function LifestylePage() {
             </div>
 
             {/* Recent Check-Ins */}
-            <div className="rounded-2xl border border-slate-800 bg-surface-900 p-5">
-              <h3 className="mb-3 text-sm font-semibold text-white">Recent Check-Ins</h3>
+            <div className="rounded-xl border border-white/[0.06] bg-[#111113]">
+              <div className="border-b border-white/[0.06] px-5 py-3">
+                <h3 className="text-xs font-medium text-zinc-300">Recent Check-Ins</h3>
+              </div>
               {checkIns.length === 0 ? (
-                <p className="py-4 text-center text-xs text-slate-500">No check-ins logged yet.</p>
+                <p className="py-6 text-center text-xs text-zinc-500">No check-ins logged yet.</p>
               ) : (
-                <div className="space-y-2.5 max-h-64 overflow-y-auto">
+                <div className="max-h-64 divide-y divide-white/[0.06] overflow-y-auto">
                   {checkIns.map((log) => (
-                    <div
-                      key={log.id}
-                      className="rounded-xl border border-slate-800/80 bg-surface-950/60 p-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-white">{log.date}</span>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-300">
+                    <div key={log.id} className="px-5 py-3 transition hover:bg-white/[0.02]">
+                      <div className="flex items-center justify-between tabular-nums">
+                        <span className="text-xs font-medium text-zinc-200">{log.date}</span>
+                        <div className="flex items-center gap-2 text-[11px] text-zinc-500">
                           <span>Mood {log.mood}/5</span>
                           <span>·</span>
                           <span>Energy {log.energy}/5</span>
@@ -438,14 +434,15 @@ export default function LifestylePage() {
                           <button
                             type="button"
                             onClick={() => deleteCheckIn(log.id)}
-                            className="ml-1 text-slate-500 hover:text-red-400"
+                            className="ml-1 text-zinc-600 transition hover:text-red-400"
+                            aria-label="Delete check-in"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 size={12} strokeWidth={1.5} />
                           </button>
                         </div>
                       </div>
                       {log.reflection && (
-                        <p className="mt-1.5 text-xs text-slate-400">{log.reflection}</p>
+                        <p className="mt-1 text-xs text-zinc-400">{log.reflection}</p>
                       )}
                     </div>
                   ))}
@@ -460,22 +457,22 @@ export default function LifestylePage() {
       <Modal
         open={habitModalOpen}
         onClose={() => setHabitModalOpen(false)}
-        title={editingHabit ? 'Edit Habit' : 'Create Habit'}
+        title={editingHabit ? 'Edit Habit' : 'New Habit'}
       >
         <form onSubmit={saveHabit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">Habit Name</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Habit Name</label>
             <input
               type="text"
               required
               value={habitForm.name}
               onChange={(e) => setHabitForm({ ...habitForm, name: e.target.value })}
               placeholder="e.g. Workout, Read 20 pages, Drink 2L water"
-              className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Description (optional)
             </label>
             <input
@@ -483,11 +480,11 @@ export default function LifestylePage() {
               value={habitForm.description}
               onChange={(e) => setHabitForm({ ...habitForm, description: e.target.value })}
               placeholder="Short cue or goal"
-              className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Weekly Target (days per week)
             </label>
             <input
@@ -497,24 +494,26 @@ export default function LifestylePage() {
               required
               value={habitForm.targetPerWeek}
               onChange={(e) => setHabitForm({ ...habitForm, targetPerWeek: e.target.value })}
-              className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className={cn(INPUT_CLASS, 'tabular-nums')}
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Accent Color</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Indicator Dot</label>
             <div className="flex items-center gap-2">
-              {HABIT_COLORS.map((c) => (
+              {HABIT_DOT_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setHabitForm({ ...habitForm, color: c })}
                   className={cn(
-                    'h-7 w-7 rounded-full transition',
-                    habitForm.color === c &&
-                      'ring-2 ring-white ring-offset-2 ring-offset-surface-900',
+                    'flex h-7 w-7 items-center justify-center rounded-md border transition',
+                    habitForm.color === c
+                      ? 'border-white/30 bg-white/[0.08]'
+                      : 'border-white/[0.06] bg-zinc-950 hover:border-white/[0.14]',
                   )}
-                  style={{ backgroundColor: c }}
-                />
+                >
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c }} />
+                </button>
               ))}
             </div>
           </div>
@@ -522,14 +521,14 @@ export default function LifestylePage() {
             <button
               type="button"
               onClick={() => setHabitModalOpen(false)}
-              className="rounded-xl px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+              className="rounded-lg bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-white disabled:opacity-60"
             >
               {saving ? 'Saving...' : editingHabit ? 'Save Habit' : 'Create Habit'}
             </button>

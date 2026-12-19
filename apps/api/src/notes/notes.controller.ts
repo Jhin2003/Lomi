@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } f
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthUser, CurrentUser } from '../auth/current-user.decorator';
-import { NotesService } from './notes.service';
+import { NoteSortOption, NotesService } from './notes.service';
 import { CreateNoteDto, UpdateNoteDto } from './dto/notes.dto';
 
 @ApiTags('Notes')
@@ -13,11 +13,25 @@ export class NotesController {
   constructor(private readonly notesService: NotesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List or search notes' })
+  @ApiOperation({ summary: 'List or search notes with folder, tag, and sort options' })
   @ApiQuery({ name: 'q', required: false })
   @ApiQuery({ name: 'tag', required: false })
-  findAll(@CurrentUser() user: AuthUser, @Query('q') q?: string, @Query('tag') tag?: string) {
-    return this.notesService.findAll(user.id, q, tag);
+  @ApiQuery({ name: 'folder', required: false })
+  @ApiQuery({ name: 'sort', required: false, enum: ['updatedAt', 'createdAt', 'title'] })
+  findAll(
+    @CurrentUser() user: AuthUser,
+    @Query('q') q?: string,
+    @Query('tag') tag?: string,
+    @Query('folder') folder?: string,
+    @Query('sort') sort?: NoteSortOption,
+  ) {
+    return this.notesService.findAll(user.id, q, tag, folder, sort);
+  }
+
+  @Get('graph')
+  @ApiOperation({ summary: 'Get the interactive Mind Graph of all user notes and relationships' })
+  getGraph(@CurrentUser() user: AuthUser) {
+    return this.notesService.getGraph(user.id);
   }
 
   @Post()

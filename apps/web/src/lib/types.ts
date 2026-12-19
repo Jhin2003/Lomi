@@ -37,6 +37,7 @@ export interface PhysicalAsset {
   purchaseValue: number;
   currentValue: number;
   notes: string | null;
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -117,10 +118,42 @@ export interface Note {
   id: string;
   title: string;
   body: string;
+  folder: string;
   tags: string[];
   pinned: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export type GraphEdgeType = 'explicit' | 'tag' | 'suggested';
+
+export interface NoteGraphNode {
+  id: string;
+  title: string;
+  folder: string;
+  tags: string[];
+  pinned: boolean;
+  excerpt: string;
+  connectionCount: number;
+  outgoingIds: string[];
+  incomingIds: string[];
+  updatedAt: string;
+}
+
+export interface NoteGraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  type: GraphEdgeType;
+  weight: number;
+  label?: string;
+}
+
+export interface NoteGraphPayload {
+  nodes: NoteGraphNode[];
+  edges: NoteGraphEdge[];
+  folders: string[];
+  tags: string[];
 }
 
 export interface Habit {
@@ -162,4 +195,48 @@ export interface DashboardOverview {
     latestCheckIn: DailyCheckIn | null;
   };
   recentNotes: Note[];
+}
+
+export interface RagRetrievedNote {
+  id: string;
+  title: string;
+  folder: string;
+  tags: string[];
+  excerpt: string;
+  score: number;
+  role: 'seed' | 'graph-neighbor';
+  hop: number;
+  via?: string;
+}
+
+export interface RagRelationship {
+  sourceId: string;
+  sourceTitle: string;
+  targetId: string;
+  targetTitle: string;
+  type: GraphEdgeType;
+  label: string;
+}
+
+export interface AiTalkRagContext {
+  enabled: boolean;
+  graphEnabled: boolean;
+  seedNotes: RagRetrievedNote[];
+  graphNotes: RagRetrievedNote[];
+  relationships: RagRelationship[];
+  citedNoteIds: string[];
+}
+
+export interface AiChatMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  ragContext?: AiTalkRagContext;
+}
+
+export interface AiTalkStatus {
+  reachable: boolean;
+  model: string;
+  modelReady: boolean;
+  availableModels?: string[];
+  message: string;
 }

@@ -33,6 +33,20 @@ export function formatDateTime(iso: string | Date): string {
   }).format(d);
 }
 
+export function formatTime(iso: string | Date): string {
+  const d = typeof iso === 'string' ? new Date(iso) : iso;
+  return new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(d);
+}
+
+export function resolveUploadUrl(path: string | null | undefined, apiUrl: string): string | null {
+  if (!path) return null;
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  return `${apiUrl.replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 export function todayISO(): string {
   const now = new Date();
   const yyyy = now.getFullYear();

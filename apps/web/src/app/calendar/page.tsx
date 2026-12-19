@@ -1,18 +1,36 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  Bell,
+  BellOff,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
 import { Modal } from '@/components/ui/modal';
 import { useAuth } from '@/context/auth-context';
+import { useToast } from '@/context/toast-context';
+import {
+  type BrowserNotificationPermission,
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+} from '@/hooks/use-calendar-notifications';
 import { ApiError, calendarApi } from '@/lib/api';
 import type { CalendarEvent } from '@/lib/types';
-import { cn } from '@/lib/utils';
+import { cn, formatTime } from '@/lib/utils';
 
 type ViewMode = 'month' | 'week' | 'day';
 
-const COLOR_OPTIONS = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#ef4444'];
+const DOT_COLORS = ['#a1a1aa', '#10b981', '#f59e0b', '#38bdf8', '#f43f5e', '#a78bfa'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-white/[0.08] bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 transition hover:border-white/[0.14] focus:border-white/[0.24] focus:outline-none';
 
 function toLocalDateTimeInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -29,6 +47,7 @@ function sameDay(a: Date, b: Date): boolean {
 
 export default function CalendarPage() {
   const { user } = useAuth();
+  const { pushToast } = useToast();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [view, setView] = useState<ViewMode>('month');
   const [cursor, setCursor] = useState<Date>(() => new Date());
@@ -36,6 +55,7 @@ export default function CalendarPage() {
   const [editing, setEditing] = useState<CalendarEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [notifPerm, setNotifPerm] = useState<BrowserNotificationPermission>('default');
 
   const [form, setForm] = useState({
     title: '',
@@ -43,9 +63,29 @@ export default function CalendarPage() {
     startTime: '',
     endTime: '',
     category: 'General',
-    color: '#6366f1',
+    color: '#a1a1aa',
     allDay: false,
   });
+
+  useEffect(() => {
+    setNotifPerm(getBrowserNotificationPermission());
+  }, []);
+
+  const handleEnableNotifications = async () => {
+    const result = await requestBrowserNotificationPermission();
+    setNotifPerm(result);
+    if (result === 'granted') {
+      pushToast({
+        title: 'Calendar reminders enabled',
+        description: 'You will be alerted 30 minutes before and at exact event start times.',
+      });
+    } else if (result === 'denied') {
+      pushToast({
+        title: 'Browser notifications blocked',
+        description: 'In-app toast reminders will still appear automatically.',
+      });
+    }
+  };
 
   const loadEvents = useCallback(async () => {
     try {
@@ -92,13 +132,15 @@ export default function CalendarPage() {
   }, [cursor]);
 
   const eventsOnDay = (day: Date) =>
-    events.filter((ev) => {
-      const start = new Date(ev.startTime);
-      const end = new Date(ev.endTime);
-      const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0);
-      const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59);
-      return start <= dayEnd && end >= dayStart;
-    });
+    events
+      .filter((ev) => {
+        const start = new Date(ev.startTime);
+        const end = new Date(ev.endTime);
+        const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0);
+        const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59);
+        return start <= dayEnd && end >= dayStart;
+      })
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
 
   const openCreateModal = (date?: Date) => {
     const base = date ? new Date(date) : new Date(cursor);
@@ -112,7 +154,7 @@ export default function CalendarPage() {
       startTime: toLocalDateTimeInput(base),
       endTime: toLocalDateTimeInput(end),
       category: 'General',
-      color: '#6366f1',
+      color: '#a1a1aa',
       allDay: false,
     });
     setModalOpen(true);
@@ -191,65 +233,89 @@ export default function CalendarPage() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-              Schedule
+            <h1 className="text-xl font-medium tracking-tight text-zinc-100">Calendar</h1>
+            <p className="mt-1 text-sm text-zinc-500">
+              Schedule events with 30-minute advance and start-time alerts.
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Calendar</h1>
           </div>
-          <button
-            type="button"
-            onClick={() => openCreateModal()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-500"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Event</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {notifPerm === 'granted' ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-[#111113] px-3 py-1.5 text-xs text-zinc-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span>Alerts active</span>
+              </span>
+            ) : notifPerm !== 'unsupported' ? (
+              <button
+                type="button"
+                onClick={handleEnableNotifications}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#111113] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/[0.14] hover:text-zinc-100"
+              >
+                {notifPerm === 'denied' ? (
+                  <BellOff size={15} strokeWidth={1.5} className="text-zinc-500" />
+                ) : (
+                  <Bell size={15} strokeWidth={1.5} className="text-zinc-400" />
+                )}
+                <span>{notifPerm === 'denied' ? 'In-app alerts only' : 'Enable notifications'}</span>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => openCreateModal()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-white"
+            >
+              <Plus size={15} strokeWidth={1.75} />
+              <span>New Event</span>
+            </button>
+          </div>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
             {error}
           </div>
         )}
 
         {/* Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-surface-900 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#111113] px-4 py-2.5">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800"
+              className="rounded-md border border-white/[0.08] p-1.5 text-zinc-400 transition hover:bg-white/[0.04] hover:text-zinc-100"
+              aria-label="Previous"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft size={15} strokeWidth={1.5} />
             </button>
             <button
               type="button"
               onClick={() => setCursor(new Date())}
-              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+              className="rounded-md border border-white/[0.08] px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.04] hover:text-zinc-100"
             >
               Today
             </button>
             <button
               type="button"
               onClick={() => navigate(1)}
-              className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800"
+              className="rounded-md border border-white/[0.08] p-1.5 text-zinc-400 transition hover:bg-white/[0.04] hover:text-zinc-100"
+              aria-label="Next"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight size={15} strokeWidth={1.5} />
             </button>
-            <h2 className="ml-2 text-sm font-semibold text-white sm:text-base">{headerTitle}</h2>
+            <h2 className="ml-2 text-sm font-medium text-zinc-100 tabular-nums">{headerTitle}</h2>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-800 bg-surface-950 p-1">
+          <div className="inline-flex rounded-lg border border-white/[0.06] bg-zinc-950 p-0.5">
             {(['month', 'week', 'day'] as ViewMode[]).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setView(mode)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition',
+                  'rounded-md px-3 py-1 text-xs font-medium capitalize transition',
                   view === mode
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-400 hover:text-slate-200',
+                    ? 'bg-white/[0.08] text-zinc-100'
+                    : 'text-zinc-500 hover:text-zinc-200',
                 )}
               >
                 {mode}
@@ -260,12 +326,12 @@ export default function CalendarPage() {
 
         {/* Month View */}
         {view === 'month' && (
-          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-surface-900">
-            <div className="grid grid-cols-7 border-b border-slate-800 bg-surface-950/60">
+          <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#111113]">
+            <div className="grid grid-cols-7 border-b border-white/[0.06] bg-zinc-950/60">
               {WEEKDAYS.map((day) => (
                 <div
                   key={day}
-                  className="py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-slate-400"
+                  className="py-2 text-center text-[11px] font-medium text-zinc-500"
                 >
                   {day}
                 </div>
@@ -281,19 +347,19 @@ export default function CalendarPage() {
                     key={idx}
                     onClick={() => openCreateModal(day)}
                     className={cn(
-                      'min-h-[104px] cursor-pointer border-b border-r border-slate-800/70 p-2 transition hover:bg-slate-800/30',
-                      !inMonth && 'bg-surface-950/40 text-slate-600',
+                      'min-h-[112px] cursor-pointer border-b border-r border-white/[0.05] p-2 transition hover:bg-white/[0.02]',
+                      !inMonth && 'bg-zinc-950/40',
                     )}
                   >
                     <div className="mb-1.5 flex items-center justify-between">
                       <span
                         className={cn(
-                          'flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold',
+                          'flex h-6 w-6 items-center justify-center rounded-md text-xs font-medium tabular-nums',
                           isToday
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-zinc-100 text-zinc-950'
                             : inMonth
-                              ? 'text-slate-200'
-                              : 'text-slate-600',
+                              ? 'text-zinc-300'
+                              : 'text-zinc-600',
                         )}
                       >
                         {day.getDate()}
@@ -308,14 +374,24 @@ export default function CalendarPage() {
                             e.stopPropagation();
                             openEditModal(ev);
                           }}
-                          className="block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium text-white"
-                          style={{ backgroundColor: `${ev.color || '#6366f1'}cc` }}
+                          className="flex w-full items-center gap-1.5 rounded-md bg-white/[0.05] px-1.5 py-1 text-left transition hover:bg-white/[0.1]"
                         >
-                          {ev.title}
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: ev.color || '#a1a1aa' }}
+                          />
+                          <span className="shrink-0 text-[10px] text-zinc-400 tabular-nums">
+                            {ev.allDay ? 'All day' : formatTime(ev.startTime)}
+                          </span>
+                          <span className="truncate text-[11px] font-medium text-zinc-200">
+                            {ev.title}
+                          </span>
                         </button>
                       ))}
                       {dayEvents.length > 3 && (
-                        <p className="text-[10px] text-slate-400">+{dayEvents.length - 3} more</p>
+                        <p className="px-1 text-[10px] text-zinc-500 tabular-nums">
+                          +{dayEvents.length - 3} more
+                        </p>
                       )}
                     </div>
                   </div>
@@ -327,60 +403,58 @@ export default function CalendarPage() {
 
         {/* Week View */}
         {view === 'week' && (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.06] md:grid-cols-7">
             {weekDays.map((day) => {
               const isToday = sameDay(day, today);
               const dayEvents = eventsOnDay(day);
               return (
                 <div
                   key={day.toISOString()}
-                  className={cn(
-                    'flex min-h-[260px] flex-col rounded-2xl border bg-surface-900 p-3',
-                    isToday ? 'border-indigo-500/50' : 'border-slate-800',
-                  )}
+                  className="flex min-h-[280px] flex-col bg-[#111113] p-3"
                 >
-                  <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
+                  <div className="mb-3 flex items-center justify-between border-b border-white/[0.06] pb-2">
                     <div>
-                      <p className="text-[11px] uppercase text-slate-400">
-                        {WEEKDAYS[day.getDay()]}
-                      </p>
-                      <p className={cn('text-base font-bold', isToday ? 'text-indigo-400' : 'text-white')}>
+                      <p className="text-[11px] text-zinc-500">{WEEKDAYS[day.getDay()]}</p>
+                      <p
+                        className={cn(
+                          'mt-0.5 text-sm font-medium tabular-nums',
+                          isToday ? 'text-zinc-100' : 'text-zinc-400',
+                        )}
+                      >
                         {day.getDate()}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => openCreateModal(day)}
-                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                      className="rounded-md p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-100"
+                      aria-label="Add event"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus size={14} strokeWidth={1.5} />
                     </button>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {dayEvents.length === 0 ? (
-                      <p className="text-xs text-slate-600">No events</p>
+                      <p className="text-xs text-zinc-600">No events</p>
                     ) : (
                       dayEvents.map((ev) => (
                         <button
                           key={ev.id}
                           type="button"
                           onClick={() => openEditModal(ev)}
-                          className="w-full rounded-xl border border-slate-800 bg-surface-950/70 p-2.5 text-left transition hover:border-slate-700"
+                          className="w-full rounded-lg border border-white/[0.06] bg-zinc-950/70 p-2 text-left transition hover:border-white/[0.12] hover:bg-white/[0.03]"
                         >
                           <div className="flex items-center gap-1.5">
                             <span
-                              className="h-2 w-2 rounded-full shrink-0"
-                              style={{ backgroundColor: ev.color }}
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: ev.color || '#a1a1aa' }}
                             />
-                            <p className="truncate text-xs font-semibold text-white">{ev.title}</p>
+                            <p className="truncate text-xs font-medium text-zinc-100">{ev.title}</p>
                           </div>
-                          <p className="mt-1 text-[11px] text-slate-400">
+                          <p className="mt-1 text-[11px] text-zinc-500 tabular-nums">
                             {ev.allDay
                               ? 'All day'
-                              : new Date(ev.startTime).toLocaleTimeString('en-US', {
-                                  hour: 'numeric',
-                                  minute: '2-digit',
-                                })}
+                              : `${formatTime(ev.startTime)} – ${formatTime(ev.endTime)}`}
                           </p>
                         </button>
                       ))
@@ -394,65 +468,68 @@ export default function CalendarPage() {
 
         {/* Day Agenda View */}
         {view === 'day' && (
-          <div className="rounded-2xl border border-slate-800 bg-surface-900 p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-white">Day Agenda</h3>
+          <div className="rounded-xl border border-white/[0.06] bg-[#111113]">
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
+              <h3 className="text-sm font-medium text-zinc-100">Day Agenda</h3>
               <button
                 type="button"
                 onClick={() => openCreateModal(cursor)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100"
               >
-                <Plus className="h-3.5 w-3.5" /> Add to this day
+                <Plus size={14} strokeWidth={1.5} />
+                <span>Add to day</span>
               </button>
             </div>
             {eventsOnDay(cursor).length === 0 ? (
-              <p className="py-12 text-center text-sm text-slate-500">
+              <p className="py-12 text-center text-sm text-zinc-500">
                 Nothing scheduled for this day.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-white/[0.06]">
                 {eventsOnDay(cursor).map((ev) => (
                   <div
                     key={ev.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-surface-950/60 p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-white/[0.03]"
                   >
                     <div className="flex items-start gap-3">
                       <span
-                        className="mt-1 h-10 w-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: ev.color }}
+                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: ev.color || '#a1a1aa' }}
                       />
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-semibold text-white">{ev.title}</p>
-                          <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                          <p className="text-sm font-medium text-zinc-100">{ev.title}</p>
+                          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
                             {ev.category}
                           </span>
                         </div>
                         {ev.description && (
-                          <p className="mt-1 text-xs text-slate-400">{ev.description}</p>
+                          <p className="mt-0.5 text-xs text-zinc-500">{ev.description}</p>
                         )}
-                        <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-400">
-                          <Clock className="h-3.5 w-3.5" />
+                        <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-zinc-400 tabular-nums">
+                          <Clock size={13} strokeWidth={1.5} className="text-zinc-500" />
                           {ev.allDay
                             ? 'All day'
-                            : `${new Date(ev.startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} – ${new Date(ev.endTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`}
+                            : `${formatTime(ev.startTime)} – ${formatTime(ev.endTime)}`}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => openEditModal(ev)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                        className="rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-100"
+                        aria-label="Edit event"
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Pencil size={15} strokeWidth={1.5} />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(ev.id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                        className="rounded-md p-1.5 text-zinc-500 transition hover:bg-white/[0.06] hover:text-red-400"
+                        aria-label="Delete event"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 size={15} strokeWidth={1.5} />
                       </button>
                     </div>
                   </div>
@@ -467,94 +544,97 @@ export default function CalendarPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Calendar Event' : 'Create Calendar Event'}
+        title={editing ? 'Edit Event' : 'New Event'}
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">Title</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Title</label>
             <input
               type="text"
               required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. Dentist Appointment"
-              className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              placeholder="e.g. Portfolio Review"
+              className={INPUT_CLASS}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Start</label>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Start</label>
               <input
                 type="datetime-local"
                 required
                 value={form.startTime}
                 onChange={(e) => setForm({ ...form, startTime: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className={cn(INPUT_CLASS, 'tabular-nums')}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">End</label>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">End</label>
               <input
                 type="datetime-local"
                 required
                 value={form.endTime}
                 onChange={(e) => setForm({ ...form, endTime: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className={cn(INPUT_CLASS, 'tabular-nums')}
               />
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
-              <label className="mb-1 block text-xs font-medium text-slate-300">Category</label>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Category</label>
               <input
                 type="text"
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
                 placeholder="Work, Personal, Health..."
-                className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className={INPUT_CLASS}
               />
             </div>
-            <label className="mt-5 inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+            <label className="mt-5 inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={form.allDay}
                 onChange={(e) => setForm({ ...form, allDay: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-600 bg-surface-950 text-indigo-600"
+                className="h-4 w-4 rounded border-white/20 bg-zinc-950 accent-zinc-100"
               />
               <span>All-day</span>
             </label>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Color Tag</label>
-            <div className="flex items-center gap-2">
-              {COLOR_OPTIONS.map((c) => (
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Indicator Dot</label>
+            <div className="flex items-center gap-2.5">
+              {DOT_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setForm({ ...form, color: c })}
                   className={cn(
-                    'h-7 w-7 rounded-full transition',
-                    form.color === c && 'ring-2 ring-white ring-offset-2 ring-offset-surface-900',
+                    'flex h-7 w-7 items-center justify-center rounded-md border transition',
+                    form.color === c
+                      ? 'border-white/30 bg-white/[0.08]'
+                      : 'border-white/[0.06] bg-zinc-950 hover:border-white/[0.14]',
                   )}
-                  style={{ backgroundColor: c }}
-                />
+                >
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c }} />
+                </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
               Description (optional)
             </label>
             <textarea
               rows={3}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Meeting link, agenda, or notes..."
-              className="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              placeholder="Location, link, or notes..."
+              className={INPUT_CLASS}
             />
           </div>
 
@@ -563,9 +643,9 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => handleDelete(editing.id)}
-                className="rounded-xl px-3 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/10"
+                className="rounded-lg px-3 py-2 text-xs font-medium text-red-400 transition hover:bg-red-500/10"
               >
-                Delete Event
+                Delete
               </button>
             ) : (
               <div />
@@ -574,14 +654,14 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+                className="rounded-lg px-3.5 py-2 text-xs font-medium text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+                className="rounded-lg bg-zinc-100 px-4 py-2 text-xs font-medium text-zinc-950 transition hover:bg-white disabled:opacity-60"
               >
                 {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Event'}
               </button>

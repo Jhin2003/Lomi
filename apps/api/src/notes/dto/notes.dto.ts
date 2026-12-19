@@ -14,6 +14,12 @@ export class CreateNoteDto {
   @MaxLength(50000)
   body?: string;
 
+  @ApiPropertyOptional({ example: 'Projects' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  folder?: string;
+
   @ApiPropertyOptional({ example: ['planning', 'finance'], type: [String] })
   @IsOptional()
   @IsArray()
