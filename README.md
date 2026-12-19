@@ -46,9 +46,9 @@ Write structured Markdown with live split preview, interactive checklists, callo
 ---
 
 ### 2. Interactive Mind Graph
-Explore your entire personal knowledge base on a smooth HiDPI force-directed canvas. Nodes scale by connection count and color-code by folder. Toggle **Explicit Links** (solid directed edges), **Shared Tags** (dashed edges), and **Suggested** similarity links (dotted edges), hover to isolate 1-hop neighbors, or click any node to inspect its preview card and switch to **Local Graph (1–2 hop)** mode.
+Explore your personal knowledge base on a sleek, HiDPI constellation canvas featuring jewel-scale dark-glass nodes, curved gradient hairline edges with micro-chevrons, floating typography, and glassmorphic controls. Toggle **Links** (`[[wikilinks]]`), **Tags** (shared `#tags`), and **Suggested** similarity edges, hover to isolate 1-hop neighborhoods, or click any node to open the floating glass inspector and switch into **Local Graph (1–2 hop)** mode.
 
-![Interactive Mind Graph displaying interconnected lifestyle notes color-coded by folder with selected node neighborhood and floating preview card](./docs/screenshots/mind-graph.png)
+![Sleek Interactive Mind Graph displaying dark-glass constellation nodes, curved gradient hairline edges, selected node neighborhood, and glassmorphic preview card](./docs/screenshots/mind-graph.png)
 
 ---
 
